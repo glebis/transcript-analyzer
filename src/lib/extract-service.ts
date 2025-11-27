@@ -45,8 +45,11 @@ export async function processTranscript({
   let totalInputTokens = 0;
   let totalOutputTokens = 0;
 
+  console.log(`   Split into ${chunks.length} chunk${chunks.length > 1 ? 's' : ''}`);
+
   for (let i = 0; i < chunks.length; i++) {
     const chunk = chunks[i];
+    console.log(`   Processing chunk ${i + 1}/${chunks.length}...`);
 
     const extractionResponse = await anthropic.messages.create({
       model: MODEL,
@@ -66,6 +69,7 @@ export async function processTranscript({
 
     const chunkExtractions = parseExtractions(extractionText, i);
     allExtractions.push(...chunkExtractions);
+    console.log(`     → Found ${chunkExtractions.length} extractions`);
 
     const termResponse = await anthropic.messages.create({
       model: MODEL,
@@ -85,6 +89,7 @@ export async function processTranscript({
 
     const chunkTerms = parseTerms(termText, i);
     suggestedTerms.push(...chunkTerms);
+    console.log(`     → Found ${chunkTerms.length} terms`);
   }
 
   const mergedExtractions = deduplicateExtractions(allExtractions);

@@ -202,5 +202,76 @@
     "firstMentioned": "",
     "frequency": 1,
     "approved": true
+  },
+  {
+    "id": "term-1764269937176",
+    "term": "стартап",
+    "definition": "A startup company or early-stage business venture, often technology-focused",
+    "aliases": [
+      "стратап"
+    ],
+    "firstMentioned": "",
+    "frequency": 1,
+    "approved": true
+  },
+  {
+    "id": "term-1764269939004",
+    "term": "предпринимательство",
+    "definition": "Entrepreneurship - the activity of starting and running business ventures",
+    "aliases": [],
+    "firstMentioned": "",
+    "frequency": 1,
+    "approved": true
+  },
+  {
+    "id": "term-1764269940881",
+    "term": "ценности ориентированных предпринимателей",
+    "definition": "Values-oriented entrepreneurs who focus on meaningful impact rather than just profit",
+    "aliases": [
+      "про человека и сценностные истории"
+    ],
+    "firstMentioned": "",
+    "frequency": 1,
+    "approved": true
+  },
+  {
+    "id": "term-1764269944073",
+    "term": "стартап",
+    "definition": "A new business venture or entrepreneurial project that requires focus on money and revenue generation to succeed",
+    "aliases": [
+      "startup"
+    ],
+    "firstMentioned": "",
+    "frequency": 1,
+    "approved": true
+  },
+  {
+    "id": "term-1764269945756",
+    "term": "self-concordance",
+    "definition": "A psychological term referring to the degree of alignment between one's actions and personal values",
+    "aliases": [],
+    "firstMentioned": "",
+    "frequency": 1,
+    "approved": true
+  },
+  {
+    "id": "term-1764269948304",
+    "term": "self-perception",
+    "definition": "One's own perception or understanding of themselves and their characteristics",
+    "aliases": [],
+    "firstMentioned": "",
+    "frequency": 1,
+    "approved": true
+  },
+  {
+    "id": "term-1764269950037",
+    "term": "целеполагание",
+    "definition": "A field of study in psychology focused on goal-setting, with several major schools of thought including one from Edwin Locke",
+    "aliases": [
+      "goal-setting"
+    ],
+    "firstMentioned": "",
+    "frequency": 1,
+    "approved": true
   }
 ]

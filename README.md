@@ -1,41 +1,190 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Transcript Analyzer
 
-## Getting Started
+AI-powered transcript analysis tool that extracts decisions, action items, opinions, questions, and key terminology from meeting transcripts. Built with Next.js and Claude API.
 
-First, run the development server:
+## Features
+
+- **Smart Extraction**: Automatically identifies and categorizes:
+  - Decisions made during meetings
+  - Action items and assigned tasks
+  - Opinions and viewpoints expressed
+  - Unresolved questions
+  - Domain-specific terminology
+
+- **Glossary Management**: Builds and maintains a glossary of technical terms with automatic deduplication
+
+- **CLI Tool**: Process transcripts from the command line and export to Markdown
+
+- **Web UI**: Interactive interface for uploading and analyzing transcripts
+
+- **Metadata Tracking**: Full visibility into processing statistics (chunks, tokens, model used)
+
+## Installation
+
+### Prerequisites
+
+- Node.js 18+
+- npm or yarn
+- Anthropic API key ([get one here](https://console.anthropic.com/))
+
+### Setup
+
+1. Clone the repository:
+```bash
+git clone https://github.com/yourusername/transcript-analyzer.git
+cd transcript-analyzer
+```
+
+2. Install dependencies:
+```bash
+npm install
+```
+
+3. Configure environment variables:
+```bash
+cp .env.example .env
+```
+
+4. Edit `.env` and add your Anthropic API key:
+```
+ANTHROPIC_API_KEY=sk-ant-api03-xxxxxxxxxxxxx
+```
+
+## Usage
+
+### Command Line Interface
+
+Process a transcript and export to Markdown:
+
+```bash
+npm run cli -- transcript.txt -o output.md
+```
+
+**Options:**
+- `<file>` - Transcript file to analyze (first positional argument)
+- `-o, --output <path>` - Write markdown to file instead of stdout
+- `--glossary <path>` - Path to glossary JSON (defaults to data/glossary.json)
+- `--skip-glossary` - Don't preload existing glossary terms
+- `--no-extractions` - Exclude extractions section from output
+- `--no-glossary` - Exclude glossary section from output
+- `--max-terms <num>` - Maximum glossary suggestions
+- `--chunk-size <num>` - Override chunk size for processing
+- `-h, --help` - Show help message
+
+**Examples:**
+
+```bash
+# Basic usage
+npm run cli -- meeting-notes.txt -o analysis.md
+
+# Exclude glossary section
+npm run cli -- meeting-notes.txt -o analysis.md --no-glossary
+
+# Just transcript and extractions (no glossary)
+npm run cli -- meeting-notes.txt --no-glossary -o analysis.md
+
+# Custom chunk size for large transcripts
+npm run cli -- large-transcript.txt -o output.md --chunk-size 5000
+```
+
+### Output Format
+
+The CLI generates a Markdown document with:
+
+1. **YAML Frontmatter** - Processing metadata:
+   - Number of chunks processed
+   - Total extractions and breakdown by type
+   - New terms discovered
+   - Model used
+   - Token usage (input/output/total)
+
+2. **Full Transcript** - Original transcript text
+
+3. **Extractions** (optional) - Categorized findings:
+   - Decisions
+   - Action Items
+   - Opinions
+   - Questions
+   - Terms
+
+4. **Glossary** (optional):
+   - Approved terms (from existing glossary)
+   - Suggested new terms
+
+### Web Interface
+
+Start the development server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) to access the web UI.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Features:
+- Upload transcript files
+- View extractions organized by category
+- Browse and manage glossary terms
+- Export results to Markdown
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Project Structure
 
-## Markdown Export & CLI
+```
+transcript-analyzer/
+├── src/
+│   ├── app/              # Next.js app router pages
+│   ├── components/       # React components
+│   ├── lib/              # Core logic
+│   │   ├── extract-service.ts   # AI processing
+│   │   ├── markdown.ts          # Markdown generation
+│   │   └── term-utils.ts        # Term deduplication
+│   └── types/            # TypeScript type definitions
+├── scripts/
+│   └── cli.ts            # Command-line interface
+├── data/
+│   └── glossary.json     # Persistent glossary storage
+└── public/               # Static assets
+```
 
-- Use the **Export Extractions**, **Export Glossary**, or **Export Both** buttons in the header to download Markdown summaries directly from the UI.
-- From the command line, run `npm run cli -- --file path/to/transcript.txt --export both --output report.md` to process a transcript and emit Markdown. Add `--glossary data/glossary.json` to preload existing terms or `--skip-glossary` to ignore them. Use `--help` for all options.
+## Development
 
-## Learn More
+Build for production:
+```bash
+npm run build
+```
 
-To learn more about Next.js, take a look at the following resources:
+Run linting:
+```bash
+npm run lint
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## How It Works
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. **Chunking**: Large transcripts are split into manageable chunks (default 3000 chars)
+2. **AI Processing**: Each chunk is analyzed by Claude API for:
+   - Extractions (decisions, actions, opinions, questions)
+   - Terminology identification
+3. **Deduplication**: Results are merged and deduplicated across chunks
+4. **Output**: Structured Markdown document with metadata
 
-## Deploy on Vercel
+## Configuration
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+### Chunk Size
+Default: 3000 characters. Adjust with `--chunk-size` flag for longer/shorter chunks.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Max Terms
+Limit suggested glossary terms with `--max-terms <number>`.
+
+### Mock Mode
+For testing without API calls, set in `.env`:
+```
+MOCK_TRANSCRIPT_PROCESSOR=true
+```
+
+## License
+
+MIT
+
+## Contributing
+
+Contributions welcome! Please open an issue or submit a pull request.

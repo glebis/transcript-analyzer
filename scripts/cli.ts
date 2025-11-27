@@ -26,10 +26,16 @@ async function main() {
     process.exit(1);
   }
 
+  console.log('📄 Reading transcript...');
   const transcriptPath = path.resolve(options.file);
   const transcript = await fs.readFile(transcriptPath, 'utf-8');
-  const glossary = await loadGlossary(options);
+  console.log(`   Loaded ${transcript.length} characters`);
 
+  console.log('📚 Loading glossary...');
+  const glossary = await loadGlossary(options);
+  console.log(`   Found ${glossary.length} existing terms`);
+
+  console.log('🤖 Processing transcript with AI...');
   const result = await processTranscript({
     transcript,
     glossary,
@@ -37,6 +43,15 @@ async function main() {
     maxTerms: options.maxTerms
   });
 
+  console.log(`✓ Processing complete`);
+  console.log(`   Chunks: ${result.stats.chunks}`);
+  console.log(`   Extractions: ${result.stats.totalExtractions}`);
+  console.log(`   New terms: ${result.stats.newTerms}`);
+  if (result.stats.inputTokens && result.stats.outputTokens) {
+    console.log(`   Tokens: ${result.stats.inputTokens + result.stats.outputTokens} total`);
+  }
+
+  console.log('📝 Building markdown document...');
   const markdown = buildFullDocument({
     transcript,
     extractions: result.extractions,
@@ -50,7 +65,7 @@ async function main() {
   if (options.output) {
     const outputPath = path.resolve(options.output);
     await fs.writeFile(outputPath, markdown, 'utf-8');
-    console.log(`Exported to ${outputPath}`);
+    console.log(`✓ Exported to ${outputPath}`);
   } else {
     console.log(markdown);
   }
@@ -127,20 +142,25 @@ async function loadGlossary(options: CLIOptions): Promise<GlossaryTerm[]> {
 }
 
 function printHelp() {
-  console.log(`Usage: npm run cli -- --file <transcript.txt> [options]
+  console.log(`Usage: npm run cli -- <transcript.txt> -o <output.md> [options]
 
 Outputs a Markdown document with transcript, metadata, extractions, and glossary.
 
 Options:
-  --file, -f           Transcript file to analyze (required)
-  --output, -o <path>  Write markdown to a file instead of stdout
+  <file>               Transcript file to analyze (first positional arg)
+  -o, --output <path>  Write markdown to a file instead of stdout
   --glossary <path>    Path to glossary JSON (defaults to data/glossary.json)
   --skip-glossary      Do not preload glossary terms
   --no-extractions     Exclude extractions section from output
   --no-glossary        Exclude glossary section from output
   --max-terms <num>    Maximum glossary suggestions
   --chunk-size <num>   Override chunk size for processing
-  --help, -h           Show this help message
+  -h, --help           Show this help message
+
+Examples:
+  npm run cli -- transcript.txt -o output.md
+  npm run cli -- transcript.txt -o output.md --no-glossary
+  npm run cli -- transcript.txt --no-extractions --no-glossary -o output.md
 
 Output includes:
   - YAML frontmatter with processing metadata (chunks, tokens, model)
