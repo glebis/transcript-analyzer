@@ -20,6 +20,11 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Markdown Export & CLI
+
+- Use the **Export Extractions**, **Export Glossary**, or **Export Both** buttons in the header to download Markdown summaries directly from the UI.
+- From the command line, run `npm run cli -- --file path/to/transcript.txt --export both --output report.md` to process a transcript and emit Markdown. Add `--glossary data/glossary.json` to preload existing terms or `--skip-glossary` to ignore them. Use `--help` for all options.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
