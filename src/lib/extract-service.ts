@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { Extraction, ExtractionType, GlossaryTerm } from '@/types';
 import { mockProcessTranscript } from './mockExtractor';
+import { areTermsEquivalent } from './term-utils';
 
 const anthropicApiKey = process.env.ANTHROPIC_API_KEY;
 const anthropic = anthropicApiKey ? new Anthropic({ apiKey: anthropicApiKey }) : null;
@@ -237,22 +238,35 @@ function deduplicateExtractions(extractions: Extraction[]): Extraction[] {
 }
 
 function deduplicateTerms(terms: GlossaryTerm[], existingGlossary: GlossaryTerm[]): GlossaryTerm[] {
-  const existingSet = new Set(existingGlossary.map(t => t.term.toLowerCase()));
-  const seen = new Map<string, GlossaryTerm>();
+  const seenLabels: string[] = [];
+  existingGlossary.forEach(term => {
+    seenLabels.push(term.term);
+    term.aliases?.forEach(alias => seenLabels.push(alias));
+  });
+
+  const deduped: GlossaryTerm[] = [];
 
   for (const term of terms) {
-    const key = term.term.toLowerCase();
-    if (existingSet.has(key)) continue;
+    if (!term.term?.trim()) continue;
 
-    const existing = seen.get(key);
-    if (existing) {
-      existing.frequency++;
-    } else {
-      seen.set(key, term);
+    if (seenLabels.some(label => areTermsEquivalent(label, term.term))) {
+      continue;
     }
+
+    term.frequency = term.frequency ?? 1;
+
+    const existing = deduped.find(t => areTermsEquivalent(t.term, term.term));
+    if (existing) {
+      existing.frequency += term.frequency;
+      continue;
+    }
+
+    deduped.push(term);
+    seenLabels.push(term.term);
+    term.aliases?.forEach(alias => seenLabels.push(alias));
   }
 
-  return Array.from(seen.values()).sort((a, b) => b.frequency - a.frequency);
+  return deduped.sort((a, b) => b.frequency - a.frequency);
 }
 
 function countByType(extractions: Extraction[]): Record<string, number> {

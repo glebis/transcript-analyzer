@@ -1,4 +1,5 @@
 import { Extraction, ExtractionType, GlossaryTerm } from '@/types';
+import { areTermsEquivalent, normalizeTermKey } from './term-utils';
 
 export function mockProcessTranscript(
   transcript: string,
@@ -91,30 +92,36 @@ export function buildGlossarySuggestions(
   glossary: GlossaryTerm[],
   maxTerms?: number
 ): GlossaryTerm[] {
-  const existing = new Set(glossary.map(term => term.term.toLowerCase()));
+  const existingLabels: string[] = [];
+  glossary.forEach(term => {
+    existingLabels.push(term.term);
+    term.aliases?.forEach(alias => existingLabels.push(alias));
+  });
+
   const tokens = transcript.match(/\b[A-Z][A-Za-z0-9]+(?:\s+[A-Z][A-Za-z0-9]+)?\b/g) || [];
-  const counts = new Map<string, { label: string; count: number }>();
+  const aggregates: { label: string; count: number }[] = [];
 
   tokens.forEach(token => {
     const normalized = token.trim();
     if (normalized.length < 3) return;
-    const lower = normalized.toLowerCase();
-    if (existing.has(lower)) return;
+    if (!normalizeTermKey(normalized)) return;
 
-    const entry = counts.get(lower);
+    if (existingLabels.some(label => areTermsEquivalent(label, normalized))) {
+      return;
+    }
+
+    const entry = aggregates.find(item => areTermsEquivalent(item.label, normalized));
     if (entry) {
       entry.count += 1;
     } else {
-      counts.set(lower, { label: normalized, count: 1 });
+      aggregates.push({ label: normalized, count: 1 });
     }
   });
 
-  const sorted = Array.from(counts.entries())
-    .sort((a, b) => b[1].count - a[1].count);
-
+  const sorted = aggregates.sort((a, b) => b.count - a.count);
   const limit = typeof maxTerms === 'number' && maxTerms > 0 ? maxTerms : 5;
 
-  return sorted.slice(0, limit).map(([, info], idx) => ({
+  return sorted.slice(0, limit).map((info, idx) => ({
     id: `mock-term-${idx}`,
     term: info.label,
     definition: deriveDefinition(info.label, transcript),
