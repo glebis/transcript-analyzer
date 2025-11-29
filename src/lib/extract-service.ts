@@ -1,10 +1,13 @@
-import Anthropic from '@anthropic-ai/sdk';
+import OpenAI from 'openai';
 import { Extraction, ExtractionType, GlossaryTerm } from '@/types';
 import { mockProcessTranscript } from './mockExtractor';
 import { areTermsEquivalent } from './term-utils';
 
-const anthropicApiKey = process.env.ANTHROPIC_API_KEY;
-const anthropic = anthropicApiKey ? new Anthropic({ apiKey: anthropicApiKey }) : null;
+const cerebrasApiKey = process.env.CEREBRAS_API_KEY;
+const cerebras = cerebrasApiKey ? new OpenAI({
+  apiKey: cerebrasApiKey,
+  baseURL: 'https://api.cerebras.ai/v1'
+}) : null;
 const forceMock = process.env.MOCK_TRANSCRIPT_PROCESSOR === 'true';
 
 export interface ProcessTranscriptOptions {
@@ -24,7 +27,7 @@ export async function processTranscript({
     throw new Error('Transcript required');
   }
 
-  if (!anthropic || forceMock) {
+  if (!cerebras || forceMock) {
     const mockResult = mockProcessTranscript(transcript, glossary, maxTerms);
     return {
       ...mockResult,
@@ -38,7 +41,7 @@ export async function processTranscript({
     };
   }
 
-  const MODEL = 'claude-sonnet-4-20250514';
+  const MODEL = 'llama-3.3-70b';
   const chunks = chunkTranscript(transcript, chunkSize);
   const allExtractions: Extraction[] = [];
   const suggestedTerms: GlossaryTerm[] = [];
@@ -51,7 +54,7 @@ export async function processTranscript({
     const chunk = chunks[i];
     console.log(`   Processing chunk ${i + 1}/${chunks.length}...`);
 
-    const extractionResponse = await anthropic.messages.create({
+    const extractionResponse = await cerebras.chat.completions.create({
       model: MODEL,
       max_tokens: 4096,
       messages: [{
@@ -60,18 +63,16 @@ export async function processTranscript({
       }]
     });
 
-    totalInputTokens += extractionResponse.usage.input_tokens;
-    totalOutputTokens += extractionResponse.usage.output_tokens;
+    totalInputTokens += extractionResponse.usage?.prompt_tokens || 0;
+    totalOutputTokens += extractionResponse.usage?.completion_tokens || 0;
 
-    const extractionText = extractionResponse.content[0].type === 'text'
-      ? extractionResponse.content[0].text
-      : '';
+    const extractionText = extractionResponse.choices[0]?.message?.content || '';
 
     const chunkExtractions = parseExtractions(extractionText, i);
     allExtractions.push(...chunkExtractions);
     console.log(`     → Found ${chunkExtractions.length} extractions`);
 
-    const termResponse = await anthropic.messages.create({
+    const termResponse = await cerebras.chat.completions.create({
       model: MODEL,
       max_tokens: 2048,
       messages: [{
@@ -80,12 +81,10 @@ export async function processTranscript({
       }]
     });
 
-    totalInputTokens += termResponse.usage.input_tokens;
-    totalOutputTokens += termResponse.usage.output_tokens;
+    totalInputTokens += termResponse.usage?.prompt_tokens || 0;
+    totalOutputTokens += termResponse.usage?.completion_tokens || 0;
 
-    const termText = termResponse.content[0].type === 'text'
-      ? termResponse.content[0].text
-      : '';
+    const termText = termResponse.choices[0]?.message?.content || '';
 
     const chunkTerms = parseTerms(termText, i);
     suggestedTerms.push(...chunkTerms);

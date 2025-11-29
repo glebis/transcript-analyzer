@@ -75,6 +75,7 @@ export interface FullDocumentOptions {
   glossaryTerms: GlossaryTerm[];
   suggestedTerms: GlossaryTerm[];
   stats: ProcessingStats;
+  includeTranscript?: boolean;
   includeExtractions?: boolean;
   includeGlossary?: boolean;
 }
@@ -86,6 +87,7 @@ export function buildFullDocument(options: FullDocumentOptions): string {
     glossaryTerms,
     suggestedTerms,
     stats,
+    includeTranscript = false,
     includeExtractions = true,
     includeGlossary = true
   } = options;
@@ -95,8 +97,10 @@ export function buildFullDocument(options: FullDocumentOptions): string {
   // Metadata section
   parts.push(buildMetadataSection(stats));
 
-  // Transcript section
-  parts.push('# Transcript\n\n' + transcript);
+  // Optional transcript section
+  if (includeTranscript) {
+    parts.push('# Transcript\n\n' + transcript);
+  }
 
   // Optional extractions section
   if (includeExtractions && extractions.length > 0) {

@@ -11,6 +11,7 @@ interface CLIOptions {
   file?: string;
   glossaryPath?: string;
   skipGlossary?: boolean;
+  includeTranscript?: boolean;
   noExtractions?: boolean;
   noGlossary?: boolean;
   output?: string;
@@ -58,6 +59,7 @@ async function main() {
     glossaryTerms: glossary,
     suggestedTerms: result.suggestedTerms,
     stats: result.stats,
+    includeTranscript: options.includeTranscript,
     includeExtractions: !options.noExtractions,
     includeGlossary: !options.noGlossary
   });
@@ -93,6 +95,9 @@ function parseArgs(argv: string[]): CLIOptions {
         break;
       case '--skip-glossary':
         options.skipGlossary = true;
+        break;
+      case '--include-transcript':
+        options.includeTranscript = true;
         break;
       case '--no-extractions':
         options.noExtractions = true;
@@ -144,13 +149,14 @@ async function loadGlossary(options: CLIOptions): Promise<GlossaryTerm[]> {
 function printHelp() {
   console.log(`Usage: npm run cli -- <transcript.txt> -o <output.md> [options]
 
-Outputs a Markdown document with transcript, metadata, extractions, and glossary.
+Outputs a Markdown document with metadata, extractions, and glossary.
 
 Options:
   <file>               Transcript file to analyze (first positional arg)
   -o, --output <path>  Write markdown to a file instead of stdout
   --glossary <path>    Path to glossary JSON (defaults to data/glossary.json)
   --skip-glossary      Do not preload glossary terms
+  --include-transcript Include full transcript in output [default: off]
   --no-extractions     Exclude extractions section from output
   --no-glossary        Exclude glossary section from output
   --max-terms <num>    Maximum glossary suggestions
@@ -159,12 +165,12 @@ Options:
 
 Examples:
   npm run cli -- transcript.txt -o output.md
-  npm run cli -- transcript.txt -o output.md --no-glossary
-  npm run cli -- transcript.txt --no-extractions --no-glossary -o output.md
+  npm run cli -- transcript.txt -o output.md --include-transcript
+  npm run cli -- transcript.txt --no-glossary -o output.md
 
 Output includes:
   - YAML frontmatter with processing metadata (chunks, tokens, model)
-  - Full transcript
+  - Full transcript [default: off, use --include-transcript]
   - Extractions (decisions, actions, opinions, questions, terms) [default: on]
   - Glossary terms (approved + suggested) [default: on]
 `);
